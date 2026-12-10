@@ -46,7 +46,6 @@
     "prepare": "husky"
   },
   "dependencies": {
-    "@hey-api/client-fetch": "^0.13.1",
     "@myparcel-dev/constants": "^2.9.0",
     "@myparcel-dev/sdk": "^5.1.2",
     "@myparcel-dev/ts-utils": "^1.15.0",

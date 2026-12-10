@@ -120,7 +120,7 @@ export const [useProvideAddressApi, useAddressApi] = createInjectionState(
         }
 
         // If the request didn't error but the response was not ok, throw an error.
-        if (!response.ok) {
+        if (!response?.ok) {
           throw new Error('Failed to fetch address'); // @TODO translate
         }
 

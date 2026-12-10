@@ -1,7 +1,7 @@
-import {client} from '@/api-client/sdk.gen';
+import {client} from '@/api-client/client.gen';
 import {useConfig, API_URL_DIRECT} from '@/composables/useConfig.ts';
 import {useOrThrow} from '@/utils/useOrThrow';
-import type {Client, RequestOptions} from '@hey-api/client-fetch';
+import type {Client, ResolvedRequestOptions} from '@/api-client/client';
 import {toValue, watch} from 'vue';
 
 /**
@@ -12,7 +12,7 @@ export function useApiClient() {
 
   const overrideRequestOptions = (
     request: Request,
-    options: RequestOptions,
+    options: ResolvedRequestOptions,
   ) => {
     // Allow overriding the paths and appending query params
     const pathOptions = configuration.value.apiRequestOptions?.[options.url];

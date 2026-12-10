@@ -13,7 +13,9 @@ export default ts.config(
       "**/tsconfig.json",
       "**/tsconfig.base.json",
       "**/.eslintrc.cjs",
-      "release.config.cjs"
+      "release.config.cjs",
+      "src/api-client/client/",
+      "src/api-client/core/"
     ],
   },
   js.configs.recommended,
