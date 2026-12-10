@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file. See
 [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [1.9.8](https://github.com/myparcelnl/address-widget/compare/v1.9.7...v1.9.8) (2026-12-10)
+
+### :bug: Bug Fixes
+
+- fix vulnerable packages installed through @hey-api/client-fetch ([#209](https://github.com/myparcelnl/address-widget/issues/209)) ([ee1bbb7](https://github.com/myparcelnl/address-widget/commit/ee1bbb7a8902814690746a15dc83a2d46731bb98))
+
 ## [1.9.7](https://github.com/myparcelnl/address-widget/compare/v1.9.6...v1.9.7) (2026-11-26)
 
 ## [1.9.6](https://github.com/myparcelnl/address-widget/compare/v1.9.5...v1.9.6) (2026-11-18)
