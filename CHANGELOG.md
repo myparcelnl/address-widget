@@ -3,6 +3,8 @@
 All notable changes to this project will be documented in this file. See
 [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [1.9.9](https://github.com/myparcelnl/address-widget/compare/v1.9.8...v1.9.9) (2026-12-24)
+
 ## [1.9.8](https://github.com/myparcelnl/address-widget/compare/v1.9.7...v1.9.8) (2026-12-10)
 
 ### :bug: Bug Fixes
