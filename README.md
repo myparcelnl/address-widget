@@ -1,9 +1,14 @@
 # MyParcel Address Widget
 
-This package provides a UI implementation which connects with the [MyParcel Address API](https://address.api.myparcel.nl/openapi.yaml). This provides a way to easily integrate the address validation and autocomplete functionality into your webshop.
-The Address Widget is, or will be, included in our plugins and PDK. Please refer to this readme on how to include it in your own project if you don't use one of those.
+The MyParcel Address Widget is a set of address form fields for a webshop checkout or another
+form. For an address in the Netherlands, it looks up the street and city from the postal code and
+house number with the [MyParcel Address API](https://address.api.myparcel.nl/openapi.yaml). The
+user can also override the street and city by hand.
 
-> [!NOTE] You need an active MyParcel account and API key to be able to use this package.
+The MyParcel WooCommerce plugin includes the Address Widget. Use this README to add it to your own project.
+
+> [!NOTE]
+> You need an active MyParcel account and API key to be able to use this package.
 
 ## Usage
 
@@ -12,46 +17,88 @@ The following instructions will help you to include the Address Widget in your p
 ### CDN
 
 You can include the widget via a script tag. This is the easiest way to include the widget in your project.
+Load Vue 3 first, and then mount the widget on an element:
 
 ```html
 <body>
   <div id="myparcel-address-widget"></div>
-  <script src="https://cdn.jsdelivr.net/npm/@myparcel/address-widget"></script>
+  <link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/mypa-address-widget/dist/main.css" />
+  <script src="https://cdn.jsdelivr.net/npm/vue@3"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mypa-address-widget/dist/main.iife.js"></script>
+  <script>
+    Vue.createApp(MyParcelAddressWidget.default, {
+      config: {
+        apiUrl: 'https://your-api-proxy.com',
+        address: {countryCode: 'NL'},
+      },
+    }).mount('#myparcel-address-widget');
+  </script>
 </body>
 ```
+
+The stylesheet is optional. It changes your whole page, not only the widget: it includes the
+[Tailwind CSS reset](https://tailwindcss.com/docs/preflight), and its own styles for the `h1`,
+`h2`, `input`, `textarea` and `label` elements.
 
 ### Using a package manager
 
 You can also include the widget in your project by installing it via a package manager. This is the recommended way to include the widget in your project and gives you the most control.
 
 ```bash
-pnpm add @myparcel/address-widget
+pnpm add mypa-address-widget
 ```
 
 ```bash
-yarn add @myparcel/address-widget
+yarn add mypa-address-widget
 ```
 
 ### Configuration
 
+The configuration object has these properties. Each one is optional.
+
+| Property            | Default                           | What it does                                                                                               |
+| ------------------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `address`           | none                              | The initial address: `countryCode`, `postalCode`, `houseNumber`, `houseNumberSuffix`, `street` and `city`. |
+| `apiKey`            | none                              | Your MyParcel API key. The widget sends it base64 encoded in the `Authorization` header.                   |
+| `apiUrl`            | `https://address.api.myparcel.nl` | The base URL of the requests, such as the URL of your proxy.                                               |
+| `apiRequestOptions` | none                              | Per request path, such as `'/addresses'`: `path` replaces the path, and `query` adds query parameters.     |
+| `locale`            | `'en'`                            | The language of the widget: `'de'`, `'en'`, `'fr'` or `'nl'`.                                              |
+| `appIdentifier`     | none                              | The name of this instance of the widget. See [App identifier](#app-identifier).                            |
+| `classNames`        | none                              | Extra CSS classes, as arrays: `fieldWrapper` for the element around a field, and `input` for a text input. |
+| `elements`          | none                              | `fieldWrapper` is the HTML element around a field. Without it, the widget uses `div`.                      |
+
+The widget is visible only when `address.countryCode` is `'NL'`. There is no default country, and
+you cannot choose a country within the widget itself. When `address` also has a `postalCode` and a
+`houseNumber`, the widget looks up the address. Leave out an address field that has no value: the
+widget rejects a configuration with an empty string in `address`.
+
+#### API key and proxy
+
+An API key in the configuration is visible to anyone who visits your website. Use `apiKey` only for
+local testing. On a website, use a proxy server that adds the key, and set `apiUrl` to the proxy.
+The widget sends a `GET` request to `<apiUrl>/addresses` with the query parameters `postalCode`,
+`houseNumber`, `houseNumberSuffix` and `countryCode`.
+
 #### Using events
 
-Even though you can initialize the config using the methods below, you will probably need to update some information in the widget after it has been initialized, or react to information from it.
+Even though you can initialize the config with the `config` property, you will probably need to update some information in the widget after it has been initialized, or react to information from it.
 
 ##### Configuration update event
 
 You can dispatch the `CONFIGURATION_UPDATE_EVENT` from your code whenever something in your application changes. This will update the widget with the new configuration.
 
-If you provide a partial config object, only the properties that are present in the object will be updated. To specifically unset a property, you can set it to `null`.
+If you provide a partial config object, only the properties that are present in the object will be updated. You can unset `apiKey` and `appIdentifier` with `null`. When a value is not valid, the widget logs an error and ignores the whole update.
 
 ```js
-import {CONFIGURATION_UPDATE_EVENT} from '@myparcel/address-widget';
+import {CONFIGURATION_UPDATE_EVENT} from 'mypa-address-widget';
 
 const myConfig = {
   apiUrl: 'https://my-webshop.nl/proxy-api',
 };
 
-changeCountry = (countryCode) => {
+const changeCountry = (countryCode) => {
   const event = new CustomEvent(CONFIGURATION_UPDATE_EVENT, {
     detail: {
       config: {
@@ -65,32 +112,43 @@ changeCountry = (countryCode) => {
 
 ##### Validation error event
 
-You can listen for validation errors triggered by the address widget using the `MYPARCEL_VALIDATION_ERROR_EVENT`. This event is dispatched when the user input fails validation (e.g., incomplete or incorrect address fields).
+The widget dispatches `myparcel-validation-error` on `document` when the postal code or the house
+number is not valid. `event.detail` has a `pointer`, which names the field, and a
+`detail`, which is the message.
 
 ```js
-import {MYPARCEL_VALIDATION_ERROR_EVENT} from '@myparcel/address-widget';
-
-window.addEventListener(MYPARCEL_VALIDATION_ERROR_EVENT, (event) => {
+document.addEventListener('myparcel-validation-error', (event) => {
   console.warn('Address validation error:', event.detail);
-  // You can use event.detail to access validation error information
 });
 ```
 
 This is useful if you want to give custom feedback to users or log validation issues.
+
+##### Address selected event
+
+The widget emits `address-selected` when the selected address changes. It emits the event in two ways:
+
+- As a Vue event on the component. The value is the address, or `null` when there is no selected address.
+- As a `CustomEvent` on `document`, with the name in `ADDRESS_SELECTED_EVENT`. `event.detail` has the
+  fields of the address and the `appIdentifier`. When there is no selected address, it has only the
+  `appIdentifier`.
+
+An address has `street`, `houseNumber`, `postalCode`, `city`, `countryCode` and `postOfficeBox`. It can
+also have `houseNumberSuffix`, `latitude`, `longitude` and `municipality`.
 
 ##### App identifier
 
 In order to be able to add multiple instances of the widget on one page, you may optionally provide an appIdentifier to your config to only update that instance of it.
 
 ```js
-import {CONFIGURATION_UPDATE_EVENT} from '@myparcel/address-widget';
+import {CONFIGURATION_UPDATE_EVENT} from 'mypa-address-widget';
 
 const myConfig = {
   apiUrl: 'https://my-webshop.nl/proxy-api',
   appIdentifier: 'my-app-identifier',
 };
 
-changeCountry = (countryCode) => {
+const changeCountry = (countryCode) => {
   const event = new CustomEvent(CONFIGURATION_UPDATE_EVENT, {
     detail: {
       appIdentifier: myConfig.appIdentifier,
@@ -103,57 +161,14 @@ changeCountry = (countryCode) => {
 };
 ```
 
-#### Window Object
-
-If you consume the widget via a script tag, you can pass the configuration via the `window` object. You currently cannot choose a country within the widget itself, you need to pass it as a configuration option. When the country is not set, the widget will default to the Netherlands. Other countries are not supported at this time and setting them will hide the widget.
-
-Doing this, however, will always expose your API key to the client. You should use an API proxy to keep your key secret.
-
-Example:
-
-```html
-<script>
-  window.MyParcelAddressConfig = {
-    apiKey: 'MY_API_KEY',
-    address: {countryCode: 'NL'},
-  };
-</script>
-```
-
-> [!DANGER] This will expose your API key to anyone visiting your website. You should only use this method for local testing purposes. You should use a proxy server to keep your API key secret.
-
-Example using a proxy server:
-
-```html
-<script>
-  window.MyParcelAddressConfig = {
-    apiUrl: 'https://your-api-proxy.com',
-    address: {countryCode: 'NL'},
-  };
-</script>
-```
-
 #### Javascript API
 
-If you include the widget in your project using a package manager, you can configure the widget by passing the configuration object to the `TheAddressWidget` component. The configuration object should contain the following properties:
+If you include the widget in your project using a package manager, import the component and pass the
+configuration object to its `config` property:
 
 ```vue
-<script>
-import {TheAddressWidget} from '@myparcel/address-widget';
-</script>
-<template>
-  <TheAddressWidget
-    :config="{apiKey: 'MY_API_KEY', address: {countryCode: 'NL'}}" />
-</template>
-```
-
-> [!WARNING] While this method is more secure than using the `window` object, it is still not recommended to use this method in a production environment. You should use a proxy server to keep your API key secret.
-
-Example using a proxy:
-
-```vue
-<script>
-import {TheAddressWidget} from '@myparcel/address-widget';
+<script setup>
+import TheAddressWidget from 'mypa-address-widget';
 </script>
 <template>
   <TheAddressWidget
@@ -175,10 +190,17 @@ const myConfig = {
 };
 ```
 
+To style the widget, you can also use its CSS classes `myparcel-address-widget`, `validation-messages`
+and `validation-message`.
+
 ### Implementation
 
 The widget is a Vue component and can be used in both Vue and non-Vue projects. It is intended to be injected in an existing form, where you would need to add a collection point for the data emitted by this widget.
-The most important event emitted is `adress-selected`, which contains the validated address data.
+The most important event emitted is `address-selected`, which contains the validated address data, or the
+address that the user typed.
+
+Add `novalidate` to the form around the widget. Without it, the browser rejects the house number and
+does not submit the form. Check in your own code that there is an address.
 
 Some examples on how to listen to these events and use the emitted data:
 
@@ -187,7 +209,9 @@ Some examples on how to listen to these events and use the emitted data:
 ```vue
 <template>
   <h2>My checkout form</h2>
-  <form @submit.prevent="doSubmit">
+  <form
+    novalidate
+    @submit.prevent="doSubmit">
     <input
       type="text"
       name="name"
@@ -198,7 +222,9 @@ Some examples on how to listen to these events and use the emitted data:
       placeholder="Phone number" />
 
     <h3>Shipping address</h3>
-    <TheAddressWidget @address-selected="setShippingAddress" />
+    <TheAddressWidget
+      :config="shippingConfig"
+      @address-selected="setShippingAddress" />
 
     <h3>Billing address</h3>
     <input
@@ -208,6 +234,7 @@ Some examples on how to listen to these events and use the emitted data:
       v-model="syncShipmentAndBilling" />
     <label for="syncShipmentAndBilling">Use the same address for billing</label>
     <TheAddressWidget
+      :config="billingConfig"
       @address-selected="setBillingAddress"
       v-if="!syncShipmentAndBilling" />
 
@@ -215,27 +242,39 @@ Some examples on how to listen to these events and use the emitted data:
   </form>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import {ref} from 'vue';
-import {TheAddressWidget} from '@myparcel/address-widget';
-import {type Address} from '@myparcel/address-widget';
+import TheAddressWidget, {type Address} from 'mypa-address-widget';
+
+const apiUrl = 'https://my-webshop.com/proxy-api';
+const shippingConfig = {
+  apiUrl,
+  appIdentifier: 'shipping',
+  address: {countryCode: 'NL' as const},
+};
+const billingConfig = {
+  apiUrl,
+  appIdentifier: 'billing',
+  address: {countryCode: 'NL' as const},
+};
 
 const syncShipmentAndBilling = ref(false);
-const billingAddress<Address> = ref(null);
-const shippingAddress<Address> = ref(null);
+const billingAddress = ref<Address | null>(null);
+const shippingAddress = ref<Address | null>(null);
 
-const setShippingAddress = (data: Address) => {
+const setShippingAddress = (data: Address | null) => {
   shippingAddress.value = data;
-  if (syncShipmentAndBilling.value) {
-    setBillingAddress(data);
-  }
 };
-const setBillingAddress = (data: Address) => {
-  setBillingAddress.value = data;
+const setBillingAddress = (data: Address | null) => {
+  billingAddress.value = data;
 };
-const = doSubmit = () => {
+const doSubmit = () => {
+  const billing = syncShipmentAndBilling.value
+    ? shippingAddress.value
+    : billingAddress.value;
+
   // Reject if the addresses are not filled in
-  if (!shippingAddress.value || !billingAddress.value) {
+  if (!shippingAddress.value || !billing) {
     return;
   }
   // Do something with the addresses
@@ -243,7 +282,7 @@ const = doSubmit = () => {
     method: 'POST',
     body: JSON.stringify({
       shippingAddress: shippingAddress.value,
-      billingAddress: billingAddress.value,
+      billingAddress: billing,
     }),
   });
 };
@@ -259,8 +298,9 @@ const = doSubmit = () => {
   <body>
     <h1>My checkout form</h1>
     <form
-      target="/my-php-backend/checkout"
-      method="POST">
+      action="/my-php-backend/checkout"
+      method="POST"
+      novalidate>
       <input
         type="text"
         name="name"
@@ -299,7 +339,7 @@ const = doSubmit = () => {
     </form>
     <!-- Adding vue is required -->
     <script src="https://cdn.jsdelivr.net/npm/vue@3"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@myparcel/address-widget"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mypa-address-widget/dist/main.iife.js"></script>
     <script src="./my-script.js"></script>
   </body>
 </html>
@@ -308,100 +348,52 @@ const = doSubmit = () => {
 ### my-script.js
 
 ```js
-import {
-  default as TheAddressWidget,
-  ADDRESS_SELECTED_EVENT,
-} from '@myparcel/address-widget';
+const {default: TheAddressWidget, ADDRESS_SELECTED_EVENT} =
+  MyParcelAddressWidget;
 const SHIPPING_ID = 'shipping-address-widget';
 const BILLING_ID = 'billing-address-widget';
 
 // Define a reusable factory function so we can have multiple apps
-const app = () => Vue.createApp(TheAddressWidget);
+const mountWidget = (id) =>
+  Vue.createApp(TheAddressWidget, {
+    config: {
+      appIdentifier: id,
+      apiUrl: 'https://my-webshop.com/proxy-api',
+      address: {countryCode: 'NL'},
+    },
+  }).mount(`#${id}`);
 
 // Mount on shipping
-app().mount(SHIPPING_ID);
+mountWidget(SHIPPING_ID);
 // Mount on billing
-app().mount(BILLING_ID);
+mountWidget(BILLING_ID);
+
+const syncCheckbox = document.getElementById('syncShipmentAndBilling');
+const addresses = {};
+
+// Load the addresses into the hidden inputs. This assumes some backend script, like PHP, will handle the data when the form is submitted.
+const updateInputs = () => {
+  const billingSource = syncCheckbox.checked ? SHIPPING_ID : BILLING_ID;
+
+  document.getElementById('shippingAddress').value =
+    addresses[SHIPPING_ID] ?? '';
+  document.getElementById('billingAddress').value =
+    addresses[billingSource] ?? '';
+  document.getElementById(BILLING_ID).hidden = syncCheckbox.checked;
+};
 
 // Listen for changes to the address
 document.addEventListener(ADDRESS_SELECTED_EVENT, (event) => {
-  const address = event.detail;
-  // Check which widget was changed
-  if (event.target.id === SHIPPING_ID) {
-    // Load the address into a a hidden input. This assumes some backend script, like PHP, will handle the data when the form is submitted.
-    document.getElementById('shippingAddress').value = JSON.stringify(address);
-    if (document.getElementById('syncShipmentAndBilling').checked) {
-      document.getElementById('billingAddress').value = JSON.stringify(address);
-    }
-  } else if (event.target.id === BILLING_ID) {
-    document.getElementById('billingAddress').value = JSON.stringify(address);
-  }
+  // The identifier tells which widget was changed
+  const {appIdentifier, ...address} = event.detail;
+
+  addresses[appIdentifier] = address.street ? JSON.stringify(address) : '';
+  updateInputs();
 });
+
+syncCheckbox.addEventListener('change', updateInputs);
 ```
 
 ## Contributing
 
-Requirements:
-
-- Node.js 24, version 24.21 or later
-- pnpm 12, version 12.11 or later
-- No Volta on your machine. Its `yarn` does not go through corepack, so the `packageManager` field in `package.json` does not stop it.
-
-### Setup
-
-1. Run `pnpm i` to install dependencies.
-2. Run `pnpm run translations:import` to download the translations.
-3. The project is now ready to use.
-
-### Running the Project
-
-- Run `pnpm dev` to start the development environment
-- Run `pnpm test` to run the tests
-- Run `pnpm preview` to run the project in a production-like environment (also used for the demo environment)
-
-### CLI reference
-
-#### Project Setup
-
-```sh
-pnpm i
-```
-
-#### Compile and Hot-Reload for Development
-
-```sh
-pnpm run dev
-```
-
-#### Build and start a preview/demo server for the production build
-
-```sh
-pnpm run preview
-```
-
-#### Type-Check, Compile and Minify for Production
-
-```sh
-pnpm run build
-```
-
-#### Run Unit Tests with [Vitest](https://vitest.dev/)
-
-```sh
-pnpm run test:unit
-```
-
-#### Lint with [ESLint](https://eslint.org/)
-
-```sh
-pnpm run lint
-```
-
-## Contributing
-
-We suggest you use an editor with ESLint and Prettier support. This will help
-you keep the code clean and consistent. Commits should follow the Conventional
-Commits specification. You might want to install the `commitizen`-package to
-help you with this.
-
-Please read our [contribution guidelines](CONTRIBUTING.md).
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before you open an issue or a pull request.
