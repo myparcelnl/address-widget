@@ -113,8 +113,8 @@ const changeCountry = (countryCode) => {
 ##### Validation error event
 
 The widget dispatches `myparcel-validation-error` on `document` when the postal code or the house
-number is not valid. `event.detail` has a `pointer`, which names the field, and a
-`detail`, which is the message.
+number is not valid. It does not dispatch the event again when a new error replaces the old one.
+`event.detail` has a `pointer`, which names the field, and a `detail`, which is the message.
 
 ```js
 document.addEventListener('myparcel-validation-error', (event) => {
